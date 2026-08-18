@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>La Forja — clicker</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..900&family=Space+Grotesk:wght@400;500;600&display=swap');
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(ellipse at 50% 0%, #241c17 0%, #14100d 55%, #0c0a08 100%);
+    color: #f0e6d2;
+    font-family: 'Space Grotesk', sans-serif;
+  }
+  header {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 40px 24px 16px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  header h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 800;
+    font-size: 2.1rem;
+    letter-spacing: -0.01em;
+    color: #f4ead3;
+    margin: 0;
+  }
+  header span {
+    color: #8a7c68;
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+  }
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 0 24px 64px;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+    gap: 40px;
+  }
+  @media (max-width: 720px) {
+    main { grid-template-columns: 1fr; }
+  }
+  .anvil-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 16px;
+  }
+  .counter {
+    text-align: center;
+    margin-bottom: 24px;
+  }
+  .counter .big {
+    font-family: 'Fraunces', serif;
+    font-weight: 700;
+    font-size: 3.2rem;
+    line-height: 1;
+    color: #f4ead3;
+    text-shadow: 0 0 40px rgba(232,84,42,0.25);
+  }
+  .counter .label {
+    color: #a8967c;
+    font-size: 0.95rem;
+    margin-top: 6px;
+  }
+  .counter .label .rate { color: #c9a227; }
+
+  #anvil {
+    position: relative;
+    width: min(70vw, 300px);
+    height: min(70vw, 300px);
+    border-radius: 24px;
+    border: 1px solid #3a2f24;
+    background: linear-gradient(160deg, #2c2118 0%, #191310 70%);
+    box-shadow: 0 0 30px rgba(232,84,42,0.12), inset 0 0 20px rgba(0,0,0,0.4);
+    transition: transform 90ms ease, box-shadow 120ms ease;
+    cursor: pointer;
+    overflow: hidden;
+    padding: 0;
+    display: block;
+  }
+  #anvil.pulse {
+    transform: scale(0.97);
+    box-shadow: 0 0 60px rgba(232,84,42,0.45), inset 0 0 30px rgba(232,84,42,0.25);
+  }
+  #anvil svg {
+    display: block;
+    margin: 20% auto 0;
+    width: 60%;
+    height: 60%;
+  }
+  .spark {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #ffb347;
+    box-shadow: 0 0 8px 2px rgba(255,150,60,0.8);
+    animation: sparkfly 500ms ease-out forwards;
+    pointer-events: none;
+  }
+  @keyframes sparkfly {
+    to { transform: translate(var(--dx), var(--dy)); opacity: 0; }
+  }
+  .hint {
+    color: #6f6250;
+    font-size: 0.85rem;
+    margin-top: 20px;
+  }
+
+  .shop h2 {
+    font-family: 'Fraunces', serif;
+    font-size: 1.1rem;
+    color: #c9a227;
+    font-weight: 600;
+    margin: 0 0 8px;
+  }
+  .shop {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 8px;
+  }
+  .upgrade {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid #2e261d;
+    background: linear-gradient(180deg, #211a14, #1a1410);
+    cursor: pointer;
+    text-align: left;
+    transition: border-color 150ms ease, opacity 150ms ease;
+    font-family: inherit;
+    color: inherit;
+  }
+  .upgrade:disabled {
+    background: #171310;
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .upgrade:not(:disabled):hover {
+    border-color: #e8542a;
+  }
+  .upgrade .name {
+    font-weight: 600;
+    color: #f0e6d2;
+    font-size: 0.95rem;
+  }
+  .upgrade .name .lvl { color: #c9a227; font-weight: 500; }
+  .upgrade .desc {
+    color: #8a7c68;
+    font-size: 0.78rem;
+    margin-top: 2px;
+  }
+  .upgrade .cost {
+    color: #e8542a;
+    font-weight: 700;
+    font-size: 0.95rem;
+    white-space: nowrap;
+  }
+  .upgrade:disabled .cost { color: #5c5245; }
+
+  button:focus-visible { outline: 2px solid #e8542a; outline-offset: 2px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>La Forja</h1>
+  <span>taller de un solo golpe</span>
+</header>
+
+<main>
+  <section class="anvil-col">
+    <div class="counter">
+      <div class="big" id="ingotCount">0</div>
+      <div class="label">lingotes forjados<span class="rate" id="rateLabel"></span></div>
+    </div>
+
+    <button id="anvil" aria-label="Golpear el yunque">
+      <svg viewBox="0 0 200 200">
+        <ellipse cx="100" cy="150" rx="70" ry="14" fill="#0a0705" />
+        <rect x="40" y="120" width="120" height="24" rx="4" fill="#4a3a2a" />
+        <rect x="60" y="80" width="80" height="44" rx="6" fill="#5c4632" />
+        <rect x="75" y="60" width="50" height="24" rx="4" fill="#6b5138" />
+        <ellipse cx="100" cy="70" rx="30" ry="10" fill="#e8542a" opacity="0.5">
+          <animate attributeName="opacity" values="0.35;0.6;0.35" dur="2.2s" repeatCount="indefinite" />
+        </ellipse>
+      </svg>
+    </button>
+
+    <p class="hint" id="clickHint">+1 por golpe · toca el yunque</p>
+  </section>
+
+  <section class="shop">
+    <h2>Taller</h2>
+    <div id="upgradeList"></div>
+  </section>
+</main>
+
+<script>
+  const UPGRADE_DEFS = [
+    { id: "apprentice", name: "Aprendiz", desc: "Aviva el fuego sin parar.", baseCost: 15, perSecond: 0.5, perClick: 0 },
+    { id: "bellows", name: "Fuelle de cuero", desc: "Cada golpe pega más fuerte.", baseCost: 45, perSecond: 0, perClick: 1 },
+    { id: "smith", name: "Herrero maestro", desc: "Forja piezas mientras no miras.", baseCost: 180, perSecond: 3, perClick: 0 },
+    { id: "hammer", name: "Martillo a vapor", desc: "Un golpe vale por cinco.", baseCost: 520, perSecond: 0, perClick: 5 },
+    { id: "furnace", name: "Horno de carbón", desc: "El taller entero produce más rápido.", baseCost: 1400, perSecond: 12, perClick: 0 },
+  ];
+
+  let ingots = 0;
+  const levels = {};
+
+  function costFor(baseCost, level) {
+    return Math.ceil(baseCost * Math.pow(1.16, level));
+  }
+
+  function formatNumber(n) {
+    if (n < 1000) return Math.floor(n).toString();
+    const units = ["k", "M", "B", "T"];
+    let u = -1;
+    let num = n;
+    while (num >= 1000 && u < units.length - 1) {
+      num /= 1000;
+      u++;
+    }
+    return num.toFixed(num < 10 ? 2 : 1) + units[u];
+  }
+
+  function getPerClick() {
+    return 1 + UPGRADE_DEFS.reduce((sum, u) => sum + (levels[u.id] || 0) * u.perClick, 0);
+  }
+  function getPerSecond() {
+    return UPGRADE_DEFS.reduce((sum, u) => sum + (levels[u.id] || 0) * u.perSecond, 0);
+  }
+
+  const ingotCountEl = document.getElementById("ingotCount");
+  const rateLabelEl = document.getElementById("rateLabel");
+  const clickHintEl = document.getElementById("clickHint");
+  const upgradeListEl = document.getElementById("upgradeList");
+  const anvilEl = document.getElementById("anvil");
+
+  function render() {
+    ingotCountEl.textContent = formatNumber(ingots);
+    const perSecond = getPerSecond();
+    rateLabelEl.textContent = perSecond > 0 ? ` · ${formatNumber(perSecond)}/s` : "";
+    clickHintEl.textContent = `+${formatNumber(getPerClick())} por golpe · toca el yunque`;
+    renderUpgrades();
+  }
+
+  function renderUpgrades() {
+    upgradeListEl.innerHTML = "";
+    UPGRADE_DEFS.forEach((u) => {
+      const level = levels[u.id] || 0;
+      const cost = costFor(u.baseCost, level);
+      const affordable = ingots >= cost;
+
+      const btn = document.createElement("button");
+      btn.className = "upgrade";
+      btn.disabled = !affordable;
+      btn.innerHTML = `
+        <div>
+          <div class="name">${u.name}${level > 0 ? ` <span class="lvl">· nv.${level}</span>` : ""}</div>
+          <div class="desc">${u.desc}${u.perSecond > 0 ? ` (+${u.perSecond}/s)` : ""}${u.perClick > 0 ? ` (+${u.perClick}/golpe)` : ""}</div>
+        </div>
+        <div class="cost">${formatNumber(cost)}</div>
+      `;
+      btn.addEventListener("click", () => buy(u));
+      upgradeListEl.appendChild(btn);
+    });
+  }
+
+  function buy(u) {
+    const level = levels[u.id] || 0;
+    const cost = costFor(u.baseCost, level);
+    if (ingots < cost) return;
+    ingots -= cost;
+    levels[u.id] = level + 1;
+    render();
+  }
+
+  function spawnSpark(x, y) {
+    const spark = document.createElement("span");
+    spark.className = "spark";
+    spark.style.left = x + "px";
+    spark.style.top = y + "px";
+    const dx = (Math.random() - 0.5) * 90;
+    const dy = -40 - Math.random() * 50;
+    spark.style.setProperty("--dx", dx + "px");
+    spark.style.setProperty("--dy", dy + "px");
+    anvilEl.appendChild(spark);
+    setTimeout(() => spark.remove(), 500);
+  }
+
+  anvilEl.addEventListener("click", (e) => {
+    ingots += getPerClick();
+    anvilEl.classList.add("pulse");
+    setTimeout(() => anvilEl.classList.remove("pulse"), 90);
+
+    const rect = anvilEl.getBoundingClientRect();
+    spawnSpark(e.clientX - rect.left, e.clientY - rect.top);
+
+    render();
+  });
+
+  setInterval(() => {
+    const perSecond = getPerSecond();
+    if (perSecond > 0) {
+      ingots += perSecond / 10;
+      render();
+    }
+  }, 100);
+
+  render();
+</script>
+
+</body>
+</html>
